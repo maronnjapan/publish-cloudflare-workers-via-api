@@ -1,0 +1,10 @@
+{
+  "account_id": "164c0fe07b9fda33c5f3d331e74b510b",
+  "workers_dev_subdomain": "maronn",
+  "d1_database_id": "b8707040-ef18-42da-bd11-226a0e735fc4",
+  "kv_namespace_id": "ce7e476863c348bca0f2f6332d002aad",
+  "r2_bucket_name": "genapp-shared-r2",
+  "compatibility_date": "2026-07-01",
+  "github_owner": "maronnjapan",
+  "github_repo": "publish-cloudflare-workers-via-api"
+}
