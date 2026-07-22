@@ -111,7 +111,7 @@ npm run local:demo -- --count 3 --once
 1. Workers PaidプランのCloudflareアカウントで `workers.dev` サブドメインを設定する
 2. Cloudflare APIトークンを作る。Workers Scripts / KV Storage / D1 / R2 StorageにEditを付ける
 3. ポータル用のGitHub fine-grained personal access tokenを作る。対象リポジトリの Actions: Read and write のみを付与する
-4. GitHub ActionsのSecretsへ `CLOUDFLARE_API_TOKEN` と `GH_DISPATCH_TOKEN` を登録する。CLIをnpm公開する場合は `NPM_TOKEN` も登録する
+4. GitHub ActionsのSecretsへ `CLOUDFLARE_API_TOKEN` と `GH_DISPATCH_TOKEN` を登録する
 5. 共有D1/KV/R2と台帳を作り、生成された `infra.json` をコミットする
 6. `main` へのpushで起動する `deploy-system.yml` の完了後、CLIとポータルから1件ずつ発行する
 
@@ -131,7 +131,7 @@ git push origin main
 
 `infra.json` にはアカウントID、共有リソースのID、`workers.dev` サブドメイン、互換日、GitHubリポジトリ名が入る。APIトークンは入らない。
 
-> **公開前の注意**: 2026-07-15時点では、`gen-cf-app@1.1.0` はnpmレジストリに公開されていない。公開までは `npm exec --yes --package=./cli -- gen-cf-app` でローカルCLIを実行できる。一方、ポータルの `generate-app.yml` は公開パッケージを取得するため失敗する。ポータルを使う前に、CLIを自分の公開先へ公開する。その上で、`package.json` の `config.genCfAppPackage` にパッケージ名とバージョンを設定する。
+> **公開前の注意**: 2026-07-15時点では、`gen-cf-app@0.0.1` はnpmレジストリに公開されていない。公開までは `npm exec --yes --package=./cli -- gen-cf-app` でローカルCLIを実行できる。一方、ポータルの `generate-app.yml` は公開パッケージを取得するため失敗する。ポータルを使う前に、CLIを自分の公開先へ公開する。その上で、`package.json` の `config.genCfAppPackage` にパッケージ名とバージョンを設定する。
 
 ### 2.3 セットアップで作られるリソースと台帳
 
@@ -289,16 +289,16 @@ async function pushWithRetries(root) {
 設計上、CLIはnpmパッケージとして公開し、利用側が完全バージョンを固定して実行する(SPEC §5.0)。
 
 ```sh
-npx --yes gen-cf-app@1.1.0
+npx --yes gen-cf-app@0.0.1
 ```
 
 ポータル用の `generate-app.yml` も公開パッケージを使う。固定バージョンは `config.genCfAppPackage` から読む。`npm exec --package` で取得し、リポジトリ内の `cli/bin` は直接実行しない。
 
 ルートのnpm workspacesには `cli` を含めていない。含めると `npm exec` がレジストリ版ではなく同名のローカルworkspaceを解決し、公開版のバージョン固定を検証できなくなるためである。
 
-公開は `cli-v<バージョン>` タグのpushで `publish-cli.yml` が行う。タグ、`cli/package.json` の `version`、`config.genCfAppPackage` の3つが一致することを検査し、テストとdry-runの後にnpmへpublishする。
+公開はGitHub Actionsでは行わない。npmにログイン済みのローカル端末で `npm run publish:cli` を実行すると、`cli/package.json` の `version` と `config.genCfAppPackage` の一致を検査し、静的検査、全テスト、dry-run、ログイン確認を通過した後にnpmへpublishする。確認だけなら `npm run publish:cli:dry-run` を使う。
 
-執筆時点では `gen-cf-app@1.1.0` が未公開なので、上の `npx` コマンドとポータル経由の発行は公開後に利用できる。ローカルの実装を直接確認するコマンドは次のとおり。
+執筆時点では `gen-cf-app@0.0.1` が未公開なので、上の `npx` コマンドとポータル経由の発行は公開後に利用できる。ローカルの実装を直接確認するコマンドは次のとおり。
 
 ```sh
 npm exec --yes --package=./cli -- gen-cf-app --help
@@ -736,7 +736,7 @@ npm test
 
 前節までのうち、運用前に確認すべき点をまとめる。
 
-- **CLIの公開がポータルの前提**: `generate-app.yml` は `package.json` で固定したnpmパッケージを取得する。現在指定している `gen-cf-app@1.1.0` は執筆時点で未公開である
+- **CLIの公開がポータルの前提**: `generate-app.yml` は `package.json` で固定したnpmパッケージを取得する。現在指定している `gen-cf-app@0.0.1` は執筆時点で未公開である
 - **`GITHUB_TOKEN` によるpush**: `deploy-app.yml` は起動しない。ポータル経路では `generate-app.yml` 自身がデプロイする(§8.2)
 - **`workflow_dispatch` のinputs**: 環境変数経由でシェルへ渡す。runスクリプトへの直接埋め込みを避け、変数を引用する(§8.2)
 - **concurrencyグループ**: 同時実行は防ぐが、全要求を保持しない。複数のpending runには `queue: max` を使う(§5.6)

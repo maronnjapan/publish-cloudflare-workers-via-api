@@ -52,7 +52,7 @@
 - `git push` のrebaseリトライと、再試行後も失敗し得る条件
 - CLIのオプション一覧(`--json` はポータル用CIが生成結果を受け取るために使う)
 - CLIをnpm公開しバージョン固定で実行する理由(CIの `npm exec --package`、workspacesからcliを外す理由)
-- 公開ワークフロー(`cli-v<version>` タグ → `publish-cli.yml` がバージョン一致検査の上でnpm公開)
+- ローカル公開フロー(`npm run publish:cli` がバージョン一致・検査・テスト・dry-run・npmログインを確認して公開)
 - npm未公開時にローカルパッケージを確認するコマンド
 
 ### 5. デプロイ: Cloudflare REST APIを直接呼ぶ

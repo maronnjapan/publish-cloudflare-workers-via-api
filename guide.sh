@@ -374,18 +374,6 @@ EOF
   set_repo_secret GH_DISPATCH_TOKEN "$GH_DISPATCH_TOKEN" "$GITHUB_REPOSITORY" || return 1
   ok "CLOUDFLARE_API_TOKEN / GH_DISPATCH_TOKEN を登録しました。"
 
-  cat <<'EOF'
-
-CLI パッケージを npm へ公開する場合だけ、NPM_TOKEN も Repository secret に必要です。
-通常の基盤セットアップや、すでに公開済みの CLI を使うだけなら不要です。
-EOF
-  if confirm "このリポジトリから gen-cf-app CLI を npm へ公開しますか？"; then
-    prompt_secret NPM_TOKEN "npm automation / granular access token" || return 1
-    set_repo_secret NPM_TOKEN "$NPM_TOKEN" "$GITHUB_REPOSITORY" || return 1
-    ok "NPM_TOKEN も登録しました。"
-  else
-    info "NPM_TOKEN は省略しました。必要になった時点で登録できます。"
-  fi
   mark_done step2
 }
 
@@ -732,9 +720,12 @@ reset は完了状況だけを消し、入力済みの非秘密設定は再利�
   rm -f .setup-guide-state .setup-guide-config
 
 秘密値について:
-  CLOUDFLARE_API_TOKEN / GH_DISPATCH_TOKEN / NPM_TOKEN はローカルファイルへ保存しません。
+  CLOUDFLARE_API_TOKEN / GH_DISPATCH_TOKEN はローカルファイルへ保存しません。
   ガイドの非表示プロンプトで入力するか、実行前に環境変数へ設定してください。
   必要な値は GitHub Repository secrets と Worker secrets に登録されます。
+
+  CLI の npm 公開はこのガイドや GitHub Actions では行いません。公開する場合は
+  npm login 後、ローカル端末で npm run publish:cli を実行してください。
 
 処理される Step:
   0. Git / Node.js / npm / gh / main ブランチの確認

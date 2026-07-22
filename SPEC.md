@@ -1,6 +1,6 @@
 # 仕様書: 使い捨て Cloudflare Workers アプリ生成・デプロイ基盤
 
-- バージョン: 1.1.0
+- バージョン: 0.0.1
 - 最終更新: 2026-07-15
 - ステータス: Draft
 
@@ -102,12 +102,12 @@ GitHub 上の単一リポジトリ(monorepo)で管理する。
 │   ├── deploy-portal.mjs        # ポータルのデプロイ (§12.7)
 │   ├── update-request.mjs       # registry_requests の状態更新 (§12.8)
 │   ├── local-cloudflare.mjs     # ローカル発行用の最小 Cloudflare API 互換サーバー (§8.5)
-│   └── local-demo.mjs           # 複数 Worker のローカル発行デモ (§8.5)
+│   ├── local-demo.mjs           # 複数 Worker のローカル発行デモ (§8.5)
+│   └── publish-cli.mjs          # ローカル端末からの CLI npm 公開 (§5.6)
 └── .github/workflows/
     ├── deploy-app.yml           # 生成アプリ用 CI (§8)
     ├── generate-app.yml         # ポータル発行用 CI (§12.8)
-    ├── deploy-system.yml        # Reaper / ポータル用 CI (§10.5)
-    └── publish-cli.yml          # CLI の npm 公開用 CI (§5.6)
+    └── deploy-system.yml        # Reaper / ポータル用 CI (§10.5)
 ```
 
 - 言語/ランタイム: Node.js **v22 以上**、TypeScript 5 系。
@@ -121,11 +121,11 @@ GitHub 上の単一リポジトリ(monorepo)で管理する。
 - CLI は npm の公開パッケージ **`gen-cf-app`** として配布する。`cli/package.json` は `private` にせず、`publishConfig.access = "public"`、`bin.gen-cf-app = "bin/gen-cf-app.mjs"` を設定する。
 - `bin/` と `templates/` を npm パッケージへ同梱する。テンプレートは対象リポジトリ内ではなく、インストールされたパッケージ自身の `templates/<name>/` から読み込む。
 - ルートの npm workspaces には `cli` を含めない。これにより CI で同名のローカル workspace バイナリが優先されることを防ぐ。
-- 利用するパッケージはルート `package.json` の `config.genCfAppPackage` に **完全バージョン付き**(例: `gen-cf-app@1.1.0`)で固定する。
+- 利用するパッケージはルート `package.json` の `config.genCfAppPackage` に **完全バージョン付き**(例: `gen-cf-app@0.0.1`)で固定する。
 - 開発者が直接実行する場合も、次のように公開npmパッケージを明示する:
 
 ```sh
-npx --yes gen-cf-app@1.1.0 [options]
+npx --yes gen-cf-app@0.0.1 [options]
 ```
 
 ### 5.1 `app_id` の形式
@@ -203,10 +203,10 @@ note:   デプロイ完了は GitHub Actions の deploy-app ワークフロー�
 
 ### 5.6 npm への公開
 
-- `.github/workflows/publish-cli.yml` は `cli-v<version>` タグ、または手動実行で起動する。
-- 公開前に `npm ci`、静的検査、全テスト、`npm publish --dry-run` を実行し、タグ、`cli/package.json` の `version`、ルートの `config.genCfAppPackage` が一致することを検証する。公開物の `repository` は Workflow の `GITHUB_REPOSITORY` から設定する。
-- `npm publish ./cli --access public --provenance` で npm レジストリへ公開する。
-- npm の公開用トークンは GitHub Secret `NPM_TOKEN` のみから渡し、リポジトリへ保存しない。
+- CLI は GitHub Actions から公開せず、npm にログイン済みのローカル端末で `npm run publish:cli` を明示的に実行した場合だけ公開する。
+- 公開前に `cli/package.json` の `version` と、ルートの `config.genCfAppPackage` が一致することを検証し、静的検査、全テスト、`npm publish --dry-run`、`npm whoami` を順に実行する。確認だけ行う場合は `npm run publish:cli:dry-run` を使う。
+- 実際の公開は `npm publish ./cli --access public --registry https://registry.npmjs.org/` で行う。公開物の `repository` は `cli/package.json` に固定して持たせる。
+- npm の認証情報は `npm login` でローカルの npm 設定に保存し、リポジトリや GitHub Secrets には保存しない。
 
 ## 6. 共有リソース仕様
 
@@ -331,7 +331,6 @@ jobs:
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | §11.2 で作成する Cloudflare API トークン |
 | `GH_DISPATCH_TOKEN` | §11.2.1 で作成する GitHub トークン(ポータルの workflow_dispatch 用。`deploy-system.yml` のみが参照) |
-| `NPM_TOKEN` | §11.2.2 で作成する npm 公開用トークン(`publish-cli.yml` のみが参照) |
 
 `account_id` などの非秘匿値は `infra.json` から読む。
 
@@ -551,9 +550,9 @@ Cloudflare ダッシュボードで、以下の **アカウントスコープ権
 
 作成したトークンを GitHub リポジトリの Secret **`GH_DISPATCH_TOKEN`** に登録する(§12.7 でポータル Worker のシークレットとして設定される)。
 
-### 11.2.2 npm トークンの作成(CLI 公開用)
+### 11.2.2 npm へのローカルログイン(CLI 公開用)
 
-npmjs.com で `gen-cf-app` を公開できる automation 用アクセストークンを作成し、GitHub Secret **`NPM_TOKEN`** に登録する。このトークンは `publish-cli.yml` の `npm publish` でのみ使用する。CLI のバージョンを更新するときは、`cli/package.json` とルート `package.json` の `config.genCfAppPackage` を同時に更新して `cli-v<version>` タグを push する。
+CLI を公開するローカル端末で `npm login --registry=https://registry.npmjs.org/` を実行し、`gen-cf-app` を公開できる npm アカウントでログインする。認証情報はローカルの npm 設定だけで管理し、GitHub Secret は作成しない。CLI のバージョンを更新するときは、`cli/package.json` とルート `package.json` の `config.genCfAppPackage` を同時に更新し、`npm run publish:cli:dry-run` で内容を確認してから `npm run publish:cli` を実行する。
 
 ### 11.3 `scripts/setup.mjs` の処理(冪等であること)
 

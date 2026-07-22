@@ -84,7 +84,6 @@ Cloudflare ダッシュボード → My Profile → API Tokens で、以下の**
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | 手順 1 のトークン | 全デプロイ処理 |
 | `GH_DISPATCH_TOKEN` | 手順 2 のトークン | ポータルの workflow_dispatch |
-| `NPM_TOKEN` | npm automation トークン | CLI の npm 公開(公開しない場合は不要) |
 
 ### 4. 共有リソースを作成する
 
@@ -117,7 +116,7 @@ push により `deploy-system.yml` が起動し、`gensys-reaper`(破棄用 cron
 **CLI から発行:**
 
 ```sh
-npx --yes gen-cf-app@1.1.0
+npx --yes gen-cf-app@0.0.1
 ```
 
 出力された URL の `/health` が 5 分以内に `200 ok` を返せば成功です(デプロイ状況は Actions の `deploy-app` ワークフローで確認できます)。
@@ -133,7 +132,7 @@ npx --yes gen-cf-app@1.1.0
 リポジトリルート(作業ツリーがクリーンな状態)で実行します。
 
 ```sh
-npx --yes gen-cf-app@1.1.0 [options]
+npx --yes gen-cf-app@0.0.1 [options]
 ```
 
 | オプション | 説明 |
@@ -181,8 +180,18 @@ npm test        # node --test(CLI / ポータル / Reaper / ローカルデモ /
 
 ## CLI のバージョン更新と npm 公開
 
+CLI の公開は GitHub Actions では行わず、npm にログイン済みのローカル端末からだけ行います。
+
+```sh
+npm login --registry=https://registry.npmjs.org/
+```
+
 1. `cli/package.json` の `version` と、ルート `package.json` の `config.genCfAppPackage` を同時に更新する
-2. `cli-v<version>` タグを push すると `publish-cli.yml` が検査(タグ・バージョン一致確認、テスト、dry-run)の上で npm へ公開する
+2. `npm ci` を実行する
+3. `npm run publish:cli:dry-run` で公開内容を確認する
+4. `npm run publish:cli` で公開する
+
+`publish:cli` はバージョンの一致確認、静的検査、全テスト、npm の dry-run、ログイン確認を順に行ってから公開します。二要素認証が有効なアカウントでは、npm の案内に従って OTP を入力してください。認証情報はローカルの npm 設定だけで管理し、リポジトリや GitHub Secrets には保存しません。
 
 ## 運用メモ
 
