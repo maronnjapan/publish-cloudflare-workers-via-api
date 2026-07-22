@@ -1,0 +1,27 @@
+{
+  "name": "gen-cf-app",
+  "version": "1.1.0",
+  "description": "Generate disposable Cloudflare Workers applications in a gen-cf-app platform repository",
+  "type": "module",
+  "bin": {
+    "gen-cf-app": "bin/gen-cf-app.mjs"
+  },
+  "files": [
+    "bin/",
+    "templates/",
+    "README.md"
+  ],
+  "keywords": [
+    "cloudflare-workers",
+    "generator",
+    "cli"
+  ],
+  "license": "UNLICENSED",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

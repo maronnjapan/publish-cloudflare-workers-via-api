@@ -1,0 +1,52 @@
+name: generate-app
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        required: true
+        type: string
+      name:
+        required: false
+        type: string
+      template:
+        required: false
+        type: string
+        default: default
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-app
+  cancel-in-progress: false
+
+jobs:
+  generate-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      APP_NAME: ${{ inputs.name }}
+      APP_TEMPLATE: ${{ inputs.template }}
+      REQUEST_ID: ${{ inputs.request_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/update-request.mjs "$REQUEST_ID" generating
+      - name: Generate and push
+        id: gen
+        shell: bash
+        run: |
+          git config user.name "genapp-bot"
+          git config user.email "genapp-bot@users.noreply.github.com"
+          CLI_PACKAGE=$(node -p "require('./package.json').config.genCfAppPackage")
+          RESULT=$(npm exec --yes --package="$CLI_PACKAGE" -- gen-cf-app --name "$APP_NAME" --template "$APP_TEMPLATE" --json)
+          echo "app_id=$(echo "$RESULT" | jq -r .app_id)" >> "$GITHUB_OUTPUT"
+      - run: node scripts/deploy-app.mjs "${{ steps.gen.outputs.app_id }}"
+      - run: node scripts/update-request.mjs "$REQUEST_ID" deployed "${{ steps.gen.outputs.app_id }}"
+      - if: failure()
+        run: node scripts/update-request.mjs "$REQUEST_ID" failed

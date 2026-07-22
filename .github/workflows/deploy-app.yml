@@ -1,0 +1,37 @@
+name: deploy-app
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**"]
+
+concurrency:
+  group: deploy-app
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Detect changed apps
+        id: detect
+        shell: bash
+        run: |
+          CHANGED=$(git diff --name-only HEAD^ HEAD -- apps/ | cut -d/ -f2 | sort -u)
+          echo "apps=$(echo "$CHANGED" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        shell: bash
+        run: |
+          for APP_ID in ${{ steps.detect.outputs.apps }}; do
+            node scripts/deploy-app.mjs "$APP_ID"
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

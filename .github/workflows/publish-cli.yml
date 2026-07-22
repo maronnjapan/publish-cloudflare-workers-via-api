@@ -1,0 +1,46 @@
+name: publish-cli
+
+on:
+  push:
+    tags: ["cli-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Set published repository metadata
+        shell: bash
+        run: npm pkg set repository.type=git "repository.url=git+https://github.com/${GITHUB_REPOSITORY}.git" --prefix cli
+      - name: Verify tag and configured CLI version
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./cli/package.json').version")
+          CONFIGURED=$(node -p "require('./package.json').config.genCfAppPackage")
+          test "$GITHUB_REF_NAME" = "cli-v$VERSION"
+          test "$CONFIGURED" = "gen-cf-app@$VERSION"
+      - name: Verify configured CLI version
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./cli/package.json').version")
+          CONFIGURED=$(node -p "require('./package.json').config.genCfAppPackage")
+          test "$CONFIGURED" = "gen-cf-app@$VERSION"
+      - run: npm publish ./cli --dry-run --access public
+      - run: npm publish ./cli --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

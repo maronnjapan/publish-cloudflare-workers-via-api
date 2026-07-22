@@ -1,0 +1,29 @@
+{
+  "name": "gen-cf-app-platform",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "system/*"
+  ],
+  "config": {
+    "genCfAppPackage": "gen-cf-app@1.1.0"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "check": "tsc --noEmit && node --check cli/bin/gen-cf-app.mjs && node --check scripts/setup.mjs && node --check scripts/deploy-app.mjs && node --check scripts/deploy-reaper.mjs && node --check scripts/deploy-portal.mjs && node --check scripts/update-request.mjs && node --check scripts/local-cloudflare.mjs && node --check scripts/local-demo.mjs && bash -n guide.sh",
+    "test": "node --test",
+    "local:demo": "node scripts/local-demo.mjs",
+    "pack:cli": "npm pack ./cli --dry-run",
+    "publish:cli:dry-run": "npm publish ./cli --dry-run --access public"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "esbuild": "^0.25.6",
+    "typescript": "^5.8.3",
+    "yaml": "^2.8.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

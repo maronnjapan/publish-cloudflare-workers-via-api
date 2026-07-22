@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+apps/*/node_modules/
+apps/*/worker.js
+.setup-guide-state
+.setup-guide-config
